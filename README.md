@@ -56,7 +56,20 @@ Platforms suggested: eBay, Vinted, Facebook Marketplace, WeBuyBooks, 1stDibs, Vi
 | `icon-192.png` | Home screen icon (192×192) |
 | `icon-512.png` | Home screen icon (512×512) |
 | `apps-script.gs` | Optional Google Sheets logger |
+| `scripts/check.mjs` | Sanity checks (run by CI) |
+| `.github/workflows/check.yml` | Runs the checks on every PR and push to main |
 
 ## No build step
 
 Plain HTML/CSS/JS. Open `index.html` directly in a browser or serve with any static host.
+
+## Checks
+
+`node scripts/check.mjs` checks, with no dependencies:
+
+- JavaScript in `sw.js` and `index.html` has no syntax errors.
+- `manifest.json` is valid JSON.
+- No paths start with `/` in `sw.js` or `manifest.json` (the site lives under `/storagemining/`, so those 404).
+- On pull requests only: if app files changed, `CACHE` in `sw.js` was bumped too. Otherwise installed phones keep the old version.
+
+GitHub Actions runs this on every PR and push to `main`.
