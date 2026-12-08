@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Storage Mining">
+<title>Storage Mining</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --accent: #1d6bf3;
+    --accent2: #34c759;
+    --warn: #ff9500;
+    --danger: #ff3b30;
+    --text: #1c1c1e;
+    --muted: #6d6d72;
+    --border: #d1d1d6;
+    --safe-top: env(safe-area-inset-top);
+    --safe-bot: env(safe-area-inset-bottom);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding-bottom: var(--safe-bot);
+    z-index: 100;
+  }
+  nav button {
+    flex: 1; border: none; background: none;
+    padding: 10px 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10px; color: var(--muted); transition: color .2s;
+  }
+  nav button.active { color: var(--accent); }
+  nav button svg { width: 24px; height: 24px; }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    padding: calc(16px + var(--safe-top)) 16px calc(80px + var(--safe-bot));
+    min-height: 100dvh;
+  }
+  .screen.active { display: block; }
+
+  /* ── TYPOGRAPHY ── */
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  h2 { font-size: 20px; font-weight: 600; margin-bottom: 12px; }
+  h3 { font-size: 16px; font-weight: 600; }
+  p  { font-size: 15px; line-height: 1.5; }
+  label { font-size: 14px; font-weight: 500; color: var(--muted); display: block; margin-bottom: 4px; }
+
+  /* ── INPUTS ── */
+  input[type=text], input[type=url], input[type=password], textarea {
+    width: 100%; padding: 12px 14px;
+    border: 1.5px solid var(--border); border-radius: 12px;
+    font-size: 16px; background: var(--card); color: var(--text);
+    outline: none; transition: border-color .2s;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 13px 20px; border-radius: 14px; border: none;
+    font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    width: 100%; margin-top: 8px;
+  }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--border); color: var(--text); }
+  .btn-success { background: var(--accent2); color: #fff; }
+  .btn-sm {
+    padding: 7px 14px; font-size: 13px; border-radius: 10px;
+    width: auto; margin-top: 0;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card); border-radius: 16px;
+    padding: 16px; margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  }
+
+  /* ── ADD SCREEN ── */
+  #photo-preview {
+    display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0;
+  }
+  #photo-preview img {
+    width: 100px; height: 100px; object-fit: cover;
+    border-radius: 10px; border: 2px solid var(--border);
+  }
+  #photo-preview .rm-btn {
+    position: absolute; top: -6px; right: -6px;
+    background: var(--danger); color: #fff;
+    border: none; border-radius: 50%; width: 22px; height: 22px;
+    font-size: 14px; cursor: pointer; line-height: 22px; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo-wrap { position: relative; display: inline-block; }
+  #photo-pick-area {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 20px; text-align: center; cursor: pointer;
+    color: var(--muted); font-size: 15px;
+  }
+  #photo-pick-area:hover { border-color: var(--accent); }
+  #file-input { display: none; }
+
+  /* ── PROGRESS / STATUS ── */
+  .status-bar {
+    background: var(--card); border-radius: 12px; padding: 12px 14px;
+    margin: 10px 0; font-size: 14px; color: var(--muted);
+    border-left: 4px solid var(--border);
+  }
+  .status-bar.ok   { border-color: var(--accent2); }
+  .status-bar.warn { border-color: var(--warn); }
+  .status-bar.err  { border-color: var(--danger); }
+  .status-bar.info { border-color: var(--accent); }
+
+  /* ── RESULTS ── */
+  .item-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 0; border-bottom: 1px solid var(--bg);
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-label {
+    font-size: 11px; font-weight: 700; padding: 3px 7px;
+    border-radius: 6px; white-space: nowrap; flex-shrink: 0;
+  }
+  .label-high   { background: #fff0cc; color: #7a5500; }
+  .label-sell   { background: #e3f8ea; color: #1a7a35; }
+  .label-low    { background: #f0f0f0; color: #555; }
+  .label-nosell { background: #ffe8e8; color: #a00; }
+  .label-noval  { background: #f3ecfd; color: #6e3baa; }
+
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-weight: 600; font-size: 15px; }
+  .item-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .item-platform { font-size: 12px; color: var(--accent); margin-top: 3px; }
+  .item-price { font-size: 12px; color: var(--accent2); margin-top: 2px; }
+  .item-price a { color: var(--accent2); }
+
+  /* ── LIST SCREEN ── */
+  .entry-card { cursor: pointer; }
+  .entry-card:active { opacity: 0.8; }
+  .entry-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .entry-thumb-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .entry-thumb {
+    width: 60px; height: 60px; object-fit: cover; border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .waiting-badge {
+    font-size: 11px; background: var(--warn); color: #fff;
+    padding: 2px 7px; border-radius: 6px; font-weight: 700;
+  }
+  .location-group { margin-bottom: 20px; }
+  .location-heading {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: 8px; padding: 0 4px;
+  }
+  .filter-row {
+    display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .filter-btn {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    border: 1.5px solid var(--border); background: var(--card);
+    font-size: 13px; cursor: pointer; color: var(--text); font-weight: 500;
+    transition: background .15s, color .15s;
+  }
+  .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── SETTINGS ── */
+  .setting-group { margin-bottom: 20px; }
+  .setting-group h3 { margin-bottom: 10px; }
+
+  /* ── MODAL ── */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    z-index: 200; align-items: flex-end;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + var(--safe-bot));
+    width: 100%; max-width: 480px; margin: 0 auto;
+    max-height: 85dvh; overflow-y: auto;
+  }
+  .modal-title {
+    font-size: 18px; font-weight: 700; margin-bottom: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-close {
+    border: none; background: var(--bg); border-radius: 50%;
+    width: 30px; height: 30px; cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted); font-size: 15px;
+  }
+  .empty svg { width: 56px; height: 56px; opacity: .3; margin-bottom: 12px; }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block; width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+
+  /* Offline indicator */
+  #offline-banner {
+    display: none; background: var(--warn); color: #fff;
+    text-align: center; font-size: 13px; font-weight: 600;
+    padding: 6px; position: fixed; top: 0; left: 50%;
+    transform: translateX(-50%); width: 100%; max-width: 480px;
+    z-index: 300;
+  }
+  #offline-banner.show { display: block; }
+</style>
+</head>
+<body>
+
+<div id="offline-banner">No signal — entries saved locally</div>
+
+<!-- ════════════════════════════ ADD SCREEN ════════════════════════════ -->
+<section id="screen-add" class="screen active">
+  <h1>Storage Mining</h1>
+  <p style="color:var(--muted);font-size:14px;margin-bottom:16px">Photograph a storage location and get resale values.</p>
+
+  <div class="card">
+    <label for="location-input">Location label</label>
+    <input type="text" id="location-input" placeholder="e.g. Attic bag 3" autocomplete="off">
+  </div>
+
+  <div class="card">
+    <label>Photos (1–3)</label>
+    <div id="photo-preview"></div>
+    <div id="photo-pick-area" onclick="document.getElementById('file-input').click()">
+      <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 9a2 2 0 012-2h.172a2 2 0 001.414-.586l.828-.828A2 2 0 018.828 5h6.344a2 2 0 011.414.586l.828.828A2 2 0 0019.828 7H20a2 2 0 012 2v9a2 2 0 01-2 2H4a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+      <div style="margin-top:6px">Tap to take a photo or choose from library</div>
+    </div>
+    <input type="file" id="file-input" accept="image/*" multiple capture="environment">
+  </div>
+
+  <div id="add-status"></div>
+
+  <button class="btn btn-primary" id="btn-analyze">
+    <span id="btn-analyze-label">Analyse with Claude</span>
+  </button>
+</section>
+
+<!-- ════════════════════════════ RESULTS SCREEN ════════════════════════ -->
+<section id="screen-results" class="screen">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+    <button onclick="showScreen('add')" style="border:none;background:none;cursor:pointer;color:var(--accent);font-size:15px;padding:0">← Back</button>
+    <h2 style="margin:0" id="results-location-title"></h2>
+  </div>
+  <div id="results-container"></div>
+  <button class="btn btn-success" id="btn-save-entry" style="display:none">Save to list</button>
+</section>
+
+<!-- ════════════════════════════ LIST SCREEN ══════════════════════════ -->
+<section id="screen-list" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <h1>My Items</h1>
+    <button class="btn btn-secondary btn-sm" id="btn-export-csv">Export CSV</button>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="high">Likely £50+</button>
+    <button class="filter-btn" data-filter="waiting">Waiting</button>
+  </div>
+  <div id="list-container"></div>
+</section>
+
+<!-- ════════════════════════════ SETTINGS SCREEN ══════════════════════ -->
+<section id="screen-settings" class="screen">
+  <h1>Settings</h1>
+
+  <div class="card setting-group">
+    <h3>Claude API Key</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Stored only in this browser. Never sent anywhere except api.anthropic.com.</p>
+    <label for="api-key-input">API Key</label>
+    <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off">
+    <button class="btn btn-primary" id="btn-save-key">Save key</button>
+    <div id="key-status" style="margin-top:8px;font-size:13px;color:var(--accent2)"></div>
+  </div>
+
+  <div class="card setting-group">
+    <h3>Google Sheets (optional)</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Paste the URL of your deployed Apps Script web app to log entries to a sheet.</p>
+    <label for="gas-url-input">Apps Script URL</label>
+    <input type="url" id="gas-url-input" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="btn btn-secondary" id="btn-save-gas">Save URL</button>
+    <div id="gas-status" style="margin-top:8px;font-size:13px;color:var(--accent2)"></div>
+  </div>
+
+  <div class="card setting-group">
+    <h3>Data</h3>
+    <button class="btn btn-secondary" id="btn-clear-all">Clear all entries</button>
+  </div>
+</section>
+
+<!-- ════════════════════════════ DETAIL MODAL ════════════════════════ -->
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-location"></span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-thumbs" style="display:flex;gap:8px;margin-bottom:14px;overflow-x:auto"></div>
+    <div id="modal-items"></div>
+    <button class="btn btn-secondary" onclick="closeModal()" style="margin-top:12px">Close</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════ BOTTOM NAV ══════════════════════════ -->
+<nav>
+  <button onclick="showScreen('add')" id="nav-add" class="active">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+    Add
+  </button>
+  <button onclick="showScreen('list')" id="nav-list">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
+    List
+  </button>
+  <button onclick="showScreen('settings')" id="nav-settings">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    Settings
+  </button>
+</nav>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   CONSTANTS & STATE
+═══════════════════════════════════════════════════ */
+const MODEL = 'claude-sonnet-5-5';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const DB_NAME = 'storage-mining';
+const DB_VERSION = 1;
+const STORE_NAME = 'entries';
+
+let db = null;
+let selectedPhotos = [];      // { dataUrl, file }
+let currentEntry = null;      // built during analysis, saved on confirm
+let currentFilter = 'all';
+
+/* ═══════════════════════════════════════════════════
+   INDEXEDDB
+═══════════════════════════════════════════════════ */
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE_NAME)) {
+        const store = d.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        store.createIndex('status', 'status', { unique: false });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror   = e => reject(e.target.error);
+  });
+}
+
+function dbPut(entry) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(entry);
+    tx.oncomplete = resolve;
+    tx.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbDelete(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = e => reject(e.target.error);
+  });
+}
+
+function dbClear() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).clear();
+    tx.oncomplete = resolve;
+    tx.onerror = e => reject(e.target.error);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   PHOTO COMPRESSION
+═══════════════════════════════════════════════════ */
+function compressPhoto(file) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const MAX = 800;
+      let { width: w, height: h } = img;
+      if (w > h) { if (w > MAX) { h = h * MAX / w; w = MAX; } }
+      else        { if (h > MAX) { w = w * MAX / h; h = MAX; } }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(w); canvas.height = Math.round(h);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      // Try quality steps until < 150 KB
+      let q = 0.82;
+      let dataUrl;
+      do {
+        dataUrl = canvas.toDataURL('image/jpeg', q);
+        q -= 0.08;
+      } while (dataUrl.length * 0.75 > 150000 && q > 0.2);
+      resolve(dataUrl);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   PHOTO PICKER
+═══════════════════════════════════════════════════ */
+document.getElementById('file-input').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []);
+  const remaining = 3 - selectedPhotos.length;
+  const toAdd = files.slice(0, remaining);
+  for (const f of toAdd) {
+    const dataUrl = await compressPhoto(f);
+    if (dataUrl) selectedPhotos.push({ dataUrl });
+  }
+  renderPhotoPreview();
+  e.target.value = '';
+});
+
+function renderPhotoPreview() {
+  const preview = document.getElementById('photo-preview');
+  preview.innerHTML = '';
+  selectedPhotos.forEach((p, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'photo-wrap';
+    const img = document.createElement('img');
+    img.src = p.dataUrl;
+    const rm = document.createElement('button');
+    rm.className = 'rm-btn'; rm.innerHTML = '✕';
+    rm.onclick = () => { selectedPhotos.splice(i, 1); renderPhotoPreview(); };
+    wrap.appendChild(img); wrap.appendChild(rm);
+    preview.appendChild(wrap);
+  });
+  const pickArea = document.getElementById('photo-pick-area');
+  pickArea.style.display = selectedPhotos.length >= 3 ? 'none' : 'block';
+}
+
+/* ═══════════════════════════════════════════════════
+   API KEY / GAS URL
+═══════════════════════════════════════════════════ */
+function getKey() { return localStorage.getItem('sm_api_key') || ''; }
+function getGasUrl() { return localStorage.getItem('sm_gas_url') || ''; }
+
+document.getElementById('btn-save-key').onclick = () => {
+  const v = document.getElementById('api-key-input').value.trim();
+  if (!v) return;
+  localStorage.setItem('sm_api_key', v);
+  document.getElementById('key-status').textContent = 'Key saved.';
+  document.getElementById('api-key-input').value = '';
+  setTimeout(() => document.getElementById('key-status').textContent = '', 2000);
+};
+
+document.getElementById('btn-save-gas').onclick = () => {
+  const v = document.getElementById('gas-url-input').value.trim();
+  localStorage.setItem('sm_gas_url', v);
+  document.getElementById('gas-status').textContent = 'URL saved.';
+  setTimeout(() => document.getElementById('gas-status').textContent = '', 2000);
+};
+
+// Pre-fill settings fields (masked)
+function prefillSettings() {
+  const k = getKey();
+  if (k) document.getElementById('api-key-input').placeholder = 'Key saved (paste to replace)';
+  const g = getGasUrl();
+  if (g) document.getElementById('gas-url-input').value = g;
+}
+
+/* ═══════════════════════════════════════════════════
+   CLAUDE API CALLS
+═══════════════════════════════════════════════════ */
+async function callClaude(messages, tools) {
+  const key = getKey();
+  if (!key) throw new Error('No API key — go to Settings and add your key.');
+  const body = {
+    model: MODEL,
+    max_tokens: 2048,
+    messages,
+    ...(tools ? { tools } : {})
+  };
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+/* ── Build analysis prompt ── */
+function buildAnalysisMessages(location, photoDataUrls) {
+  const imageContent = photoDataUrls.map(url => ({
+    type: 'image',
+    source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] }
+  }));
+
+  const systemPrompt = `You are a resale valuation assistant. The user has photographed a storage location called "${location}".
+
+Identify every distinct item visible. For each item return a JSON object with:
+- name: short name (5 words max)
+- description: brief description including rough era for furniture (e.g. "1970s oak sideboard")
+- label: exactly one of: "Likely £50+", "Sell online", "Not worth listing", "Don't sell", "Not valued"
+  Rules:
+  - "Don't sell" for safety items (used car seats, cot mattresses, old helmets, etc.)
+  - "Not valued" for baby/toddler clothing — group ALL such clothing into ONE single item named "Baby/toddler clothes"
+  - "Likely £50+" for items likely to sell for £50 or more
+  - "Sell online" for clearly sellable items under £50
+  - "Not worth listing" for items of low resale value
+- platform: for "Likely £50+" or "Sell online" items only, suggest exactly one of: "eBay", "Vinted", "Facebook Marketplace", "WeBuyBooks", "1stDibs", "Vinterior". Never suggest Gumtree.
+
+Respond with ONLY a valid JSON array, no markdown, no commentary. Example:
+[{"name":"Oak dining chair","description":"Victorian-style solid oak, 1890s","label":"Likely £50+","platform":"1stDibs"}]`;
+
+  return [
+    {
+      role: 'user',
+      content: [
+        ...imageContent,
+        { type: 'text', text: systemPrompt }
+      ]
+    }
+  ];
+}
+
+/* ── Web search for sold prices ── */
+const WEB_SEARCH_TOOL = {
+  name: 'web_search',
+  description: 'Search the web for recent sold prices',
+  input_schema: {
+    type: 'object',
+    properties: {
+      query: { type: 'string', description: 'The search query' }
+    },
+    required: ['query']
+  }
+};
+
+async function getSoldPrice(itemName, itemDesc) {
+  // We use Claude with web_search tool (Anthropic's built-in search)
+  const twoMonthsAgo = new Date();
+  twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
+  const dateStr = twoMonthsAgo.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
+  const messages = [
+    {
+      role: 'user',
+      content: `Find ONE recent sold price (after ${dateStr}) for: "${itemName}" – ${itemDesc}.
+Search eBay UK sold listings or similar UK resale sites.
+If you find a price, respond with ONLY valid JSON: {"price":"£XX","source":"URL"}
+If nothing found in the past 2 months, respond with ONLY: {"price":"","source":""}
+No markdown, no explanation.`
+    }
+  ];
+
+  // Claude API with web_search tool
+  const tools = [
+    {
+      name: 'web_search',
+      type: 'web_search_20250305',
+      max_uses: 3
+    }
+  ];
+
+  try {
+    const res = await callClaude(messages, tools);
+    // Find the last text block
+    const textBlock = res.content?.filter(b => b.type === 'text').pop();
+    if (!textBlock) return { price: '', source: '' };
+    const json = textBlock.text.trim();
+    // Extract JSON from possible surrounding text
+    const match = json.match(/\{[^{}]+\}/);
+    if (!match) return { price: '', source: '' };
+    return JSON.parse(match[0]);
+  } catch {
+    return { price: '', source: '' };
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   ANALYSIS FLOW
+═══════════════════════════════════════════════════ */
+document.getElementById('btn-analyze').onclick = analyzePhotos;
+
+async function analyzePhotos() {
+  const location = document.getElementById('location-input').value.trim();
+  if (!location) { setStatus('Please enter a location label.', 'err'); return; }
+  if (selectedPhotos.length === 0) { setStatus('Please add at least one photo.', 'err'); return; }
+  if (!getKey()) { setStatus('No API key — go to Settings first.', 'err'); return; }
+
+  const btn = document.getElementById('btn-analyze');
+  const label = document.getElementById('btn-analyze-label');
+  btn.disabled = true;
+  label.innerHTML = '<span class="spinner"></span> Analysing…';
+
+  setStatus('Sending photos to Claude…', 'info');
+
+  try {
+    const dataUrls = selectedPhotos.map(p => p.dataUrl);
+
+    // ── Step 1: item identification ──
+    const messages = buildAnalysisMessages(location, dataUrls);
+    const res = await callClaude(messages);
+    const textBlock = res.content?.find(b => b.type === 'text');
+    if (!textBlock) throw new Error('No response from Claude.');
+
+    let items;
+    try {
+      // Strip possible markdown fences
+      const raw = textBlock.text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      items = JSON.parse(raw);
+    } catch {
+      throw new Error('Claude returned unexpected format. Try again.');
+    }
+
+    // ── Step 2: sold-price lookups for high-value items ──
+    const highValue = items.filter(i => i.label === 'Likely £50+');
+    if (highValue.length > 0) {
+      setStatus(`Finding sold prices for ${highValue.length} high-value item(s)…`, 'info');
+    }
+
+    for (const item of highValue) {
+      const { price, source } = await getSoldPrice(item.name, item.description);
+      item.soldPrice = price;
+      item.soldSource = source;
+    }
+
+    // ── Build entry object ──
+    currentEntry = {
+      id: Date.now().toString(),
+      location,
+      photos: dataUrls,
+      items,
+      status: 'done',
+      createdAt: new Date().toISOString()
+    };
+
+    setStatus('', '');
+    renderResults(currentEntry);
+    showScreen('results');
+
+  } catch (err) {
+    if (!navigator.onLine) {
+      // Save as waiting
+      const entry = {
+        id: Date.now().toString(),
+        location,
+        photos: selectedPhotos.map(p => p.dataUrl),
+        items: [],
+        status: 'waiting',
+        createdAt: new Date().toISOString()
+      };
+      await dbPut(entry);
+      setStatus('No signal — saved. Will analyse when back online.', 'warn');
+    } else {
+      setStatus(err.message, 'err');
+    }
+  } finally {
+    btn.disabled = false;
+    label.textContent = 'Analyse with Claude';
+  }
+}
+
+function setStatus(msg, type) {
+  const el = document.getElementById('add-status');
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="status-bar ${type}">${msg}</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER RESULTS
+═══════════════════════════════════════════════════ */
+function labelClass(label) {
+  if (label === 'Likely £50+')       return 'label-high';
+  if (label === 'Sell online')       return 'label-sell';
+  if (label === 'Not worth listing') return 'label-low';
+  if (label === "Don't sell")        return 'label-nosell';
+  return 'label-noval';
+}
+
+function itemRowHTML(item) {
+  const cls = labelClass(item.label);
+  const priceHTML = item.soldPrice
+    ? `<div class="item-price">Sold: ${item.soldPrice}${item.soldSource ? ` — <a href="${escHtml(item.soldSource)}" target="_blank" rel="noopener">source</a>` : ''}</div>`
+    : (item.label === 'Likely £50+' ? '<div class="item-price" style="color:var(--muted)">No recent sold price found</div>' : '');
+  const platformHTML = item.platform
+    ? `<div class="item-platform">${escHtml(item.platform)}</div>` : '';
+  return `
+    <div class="item-row">
+      <span class="item-label ${cls}">${escHtml(item.label)}</span>
+      <div class="item-info">
+        <div class="item-name">${escHtml(item.name)}</div>
+        <div class="item-desc">${escHtml(item.description)}</div>
+        ${platformHTML}
+        ${priceHTML}
+      </div>
+    </div>`;
+}
+
+function renderResults(entry) {
+  document.getElementById('results-location-title').textContent = entry.location;
+  const container = document.getElementById('results-container');
+  if (!entry.items || entry.items.length === 0) {
+    container.innerHTML = '<div class="empty">No items identified.</div>';
+    document.getElementById('btn-save-entry').style.display = 'none';
+    return;
+  }
+  container.innerHTML = `<div class="card">${entry.items.map(itemRowHTML).join('')}</div>`;
+  document.getElementById('btn-save-entry').style.display = 'block';
+}
+
+document.getElementById('btn-save-entry').onclick = async () => {
+  if (!currentEntry) return;
+  await dbPut(currentEntry);
+  await postToGAS(currentEntry);
+  // Reset add screen
+  selectedPhotos = [];
+  renderPhotoPreview();
+  document.getElementById('location-input').value = '';
+  setStatus('', '');
+  currentEntry = null;
+  showScreen('list');
+  renderList();
+};
+
+/* ═══════════════════════════════════════════════════
+   LIST SCREEN
+═══════════════════════════════════════════════════ */
+async function renderList() {
+  const all = await dbGetAll();
+  const container = document.getElementById('list-container');
+
+  let entries = [...all].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  if (currentFilter === 'high') {
+    entries = entries.filter(e => e.items?.some(i => i.label === 'Likely £50+'));
+  } else if (currentFilter === 'waiting') {
+    entries = entries.filter(e => e.status === 'waiting');
+  }
+
+  if (entries.length === 0) {
+    container.innerHTML = `<div class="empty">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/>
+        <path d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z"/>
+      </svg>
+      <div>No entries yet</div>
+    </div>`;
+    return;
+  }
+
+  // Group by location
+  const groups = {};
+  for (const e of entries) {
+    if (!groups[e.location]) groups[e.location] = [];
+    groups[e.location].push(e);
+  }
+
+  container.innerHTML = Object.entries(groups).map(([loc, grpEntries]) => `
+    <div class="location-group">
+      <div class="location-heading">${escHtml(loc)}</div>
+      ${grpEntries.map(entryCardHTML).join('')}
+    </div>
+  `).join('');
+
+  // Attach click handlers
+  container.querySelectorAll('.entry-card').forEach(card => {
+    card.addEventListener('click', () => openEntryModal(card.dataset.id));
+  });
+}
+
+function entryCardHTML(entry) {
+  const thumbs = (entry.photos || []).slice(0, 3).map(url =>
+    `<img class="entry-thumb" src="${url}" alt="photo">`
+  ).join('');
+  const highCount = (entry.items || []).filter(i => i.label === 'Likely £50+').length;
+  const badge = entry.status === 'waiting'
+    ? '<span class="waiting-badge">Waiting</span>'
+    : (highCount ? `<span class="item-label label-high">${highCount} × £50+</span>` : '');
+  return `
+    <div class="card entry-card" data-id="${entry.id}">
+      <div class="entry-header">
+        <span style="font-size:13px;color:var(--muted)">${new Date(entry.createdAt).toLocaleDateString('en-GB')}</span>
+        ${badge}
+      </div>
+      <div class="entry-thumb-row">${thumbs}</div>
+      <div style="font-size:14px;color:var(--muted)">${(entry.items || []).length} items identified</div>
+    </div>`;
+}
+
+async function openEntryModal(id) {
+  const all = await dbGetAll();
+  const entry = all.find(e => e.id === id);
+  if (!entry) return;
+  document.getElementById('modal-location').textContent = entry.location;
+  document.getElementById('modal-thumbs').innerHTML = (entry.photos || []).map(url =>
+    `<img src="${url}" style="height:80px;border-radius:8px;flex-shrink:0">`
+  ).join('');
+  document.getElementById('modal-items').innerHTML = entry.status === 'waiting'
+    ? '<div class="status-bar warn">Analysis pending — waiting for signal.</div>'
+    : (entry.items || []).map(itemRowHTML).join('');
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+}
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+  });
+});
+
+/* ═══════════════════════════════════════════════════
+   CSV EXPORT
+═══════════════════════════════════════════════════ */
+document.getElementById('btn-export-csv').onclick = async () => {
+  const all = await dbGetAll();
+  if (!all.length) { alert('No entries to export.'); return; }
+  const rows = [['Location','Date','Item','Description','Label','Platform','Sold Price','Sold Source','Status']];
+  for (const e of all) {
+    if (!e.items || e.status === 'waiting') {
+      rows.push([e.location, e.createdAt, '(pending analysis)', '', '', '', '', '', 'waiting']);
+      continue;
+    }
+    for (const item of e.items) {
+      rows.push([
+        e.location, e.createdAt, item.name, item.description,
+        item.label, item.platform || '',
+        item.soldPrice || '', item.soldSource || '', e.status
+      ]);
+    }
+  }
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'storage-mining.csv';
+  a.click(); URL.revokeObjectURL(url);
+};
+
+/* ═══════════════════════════════════════════════════
+   GOOGLE APPS SCRIPT POST
+═══════════════════════════════════════════════════ */
+async function postToGAS(entry) {
+  const url = getGasUrl();
+  if (!url) return;
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify(entry),
+      mode: 'no-cors'
+    });
+  } catch { /* silent — GAS URL is optional */ }
+}
+
+/* ═══════════════════════════════════════════════════
+   OFFLINE / SYNC
+═══════════════════════════════════════════════════ */
+function updateOfflineBanner() {
+  document.getElementById('offline-banner').classList.toggle('show', !navigator.onLine);
+}
+window.addEventListener('online', async () => {
+  updateOfflineBanner();
+  await syncWaiting();
+});
+window.addEventListener('offline', updateOfflineBanner);
+
+async function syncWaiting() {
+  const all = await dbGetAll();
+  const waiting = all.filter(e => e.status === 'waiting');
+  if (!waiting.length || !getKey()) return;
+  for (const entry of waiting) {
+    try {
+      const messages = buildAnalysisMessages(entry.location, entry.photos);
+      const res = await callClaude(messages);
+      const textBlock = res.content?.find(b => b.type === 'text');
+      if (!textBlock) continue;
+      const raw = textBlock.text.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+      entry.items = JSON.parse(raw);
+      // Sold price lookups
+      for (const item of entry.items.filter(i => i.label === 'Likely £50+')) {
+        const { price, source } = await getSoldPrice(item.name, item.description);
+        item.soldPrice = price; item.soldSource = source;
+      }
+      entry.status = 'done';
+      await dbPut(entry);
+      await postToGAS(entry);
+    } catch { /* leave as waiting */ }
+  }
+  if (currentScreen === 'list') renderList();
+}
+
+/* ═══════════════════════════════════════════════════
+   SETTINGS ACTIONS
+═══════════════════════════════════════════════════ */
+document.getElementById('btn-clear-all').onclick = async () => {
+  if (!confirm('Delete all entries? This cannot be undone.')) return;
+  await dbClear();
+  renderList();
+};
+
+/* ═══════════════════════════════════════════════════
+   SCREEN NAVIGATION
+═══════════════════════════════════════════════════ */
+let currentScreen = 'add';
+function showScreen(name) {
+  currentScreen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById(`nav-${name}`);
+  if (navBtn) navBtn.classList.add('active');
+  if (name === 'list') renderList();
+  if (name === 'settings') prefillSettings();
+}
+
+/* ═══════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════ */
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ═══════════════════════════════════════════════════
+   SERVICE WORKER REGISTRATION
+═══════════════════════════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(console.warn);
+}
+
+/* ═══════════════════════════════════════════════════
+   BOOT
+═══════════════════════════════════════════════════ */
+(async () => {
+  await openDB();
+  updateOfflineBanner();
+  // On load, attempt to sync any waiting entries
+  if (navigator.onLine) syncWaiting();
+})();
+</script>
+</body>
+</html>
